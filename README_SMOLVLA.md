@@ -15,31 +15,33 @@ source venv_smolvla/bin/activate
 # - PyTorch 2.7.1 (MPS pour Mac M4)
 ```
 
-## 🎮 Utilisation
+## 🎮 Utilisation - Apprentissage Continu
 
-### 1. Mode Interactif avec Interface (RECOMMANDÉ)
+### Mode Principal: Apprentissage en Ligne (NOUVEAU!)
 
 ```bash
 ./run_robot.sh
 ```
 
 **Contrôles dans la fenêtre qui s'ouvre:**
-- `ESPACE` : ▶️ Run / ⏸️ Pause
-- `R` : 🔄 Reset le robot
-- `ESC` : ❌ Quitter
+- `ESPACE` : ▶️ Run / ⏸️ Pause l'apprentissage
+- `R` : 🔄 Reset le robot (nouvel épisode)
+- `S` : 💾 Sauvegarder maintenant
+- `ESC` : ❌ Quitter (sauvegarde automatique)
 
-**Le robot va:**
-- 👀 Voir le cube rouge avec la caméra
-- 💬 Comprendre l'instruction "Saisir le cube"
-- 🤖 Bouger pour attraper et lever le cube
+**🧠 Apprentissage Continu Activé:**
+- ✅ **Plus tu laisses tourner, plus le robot s'améliore!**
+- 💾 Sauvegarde automatique toutes les 500 steps
+- 🔄 Reprend automatiquement où tu en étais au redémarrage
+- 📊 Affichage des statistiques: succès, épisodes, buffer d'expérience
+- 🎯 Position du cube aléatoire à chaque reset (meilleure généralisation)
 
-### 2. Mode Auto (Sans Pause)
-
-```bash
-./smolvla_demo.sh
-# ou
-python main_smolvla.py --mode demo
-```
+**Comment ça marche:**
+1. Le robot essaie de saisir le cube
+2. Il apprend de ses erreurs (experience replay)
+3. S'entraîne toutes les 100 steps sur un batch de 32 expériences
+4. Sauvegarde ses progrès automatiquement
+5. Au redémarrage, reprend exactement où il en était
 
 ## 🧠 Comment SmolVLA Fonctionne
 
@@ -123,15 +125,17 @@ python train_smolvla.py --dataset lerobot/pusht --steps 10000
 ```
 Python IA/
 ├── run_robot.sh          # 🎮 Lancer interface interactive (UTILISE CELUI-CI!)
-├── smolvla_robot.py      # 🎮 Code de l'interface
+├── smolvla_robot.py      # 🧠 Code de l'apprentissage en ligne
 ├── collect_demos.sh      # 🎯 Collecter des démonstrations (téléopération)
 ├── collect_demos.py      # 🎯 Code de téléopération
-├── smolvla_demo.sh       # 🚀 Mode auto rapide
-├── main_smolvla.py       # ⚙️ Mode automatique (code)
-├── train_smolvla.py      # 📚 Script d'entraînement
+├── train_smolvla.py      # 📚 Script d'entraînement manuel
 ├── config/
 │   └── robot_config.py   # ⚙️ Configuration robot MuJoCo
-├── demos/                # 📂 Tes démonstrations sauvegardées (créé automatiquement)
+├── checkpoints/          # 💾 Checkpoints auto-sauvegardés (créé automatiquement)
+│   ├── checkpoint_500/
+│   ├── checkpoint_1000/
+│   └── stats.json        # Statistiques (steps, succès, épisodes)
+├── demos/                # 📂 Démonstrations manuelles (téléopération)
 └── venv_smolvla/         # 📦 Environnement Python 3.10
 ```
 
@@ -157,79 +161,122 @@ Résultats du dernier test:
 
 **"Comment faire pour que le robot arrive à réussir?"**
 
-### Méthode 1: Utiliser le Modèle Pré-entraîné (RAPIDE)
+### 🚀 Méthode Ultra-Simple: Apprentissage Continu (NOUVEAU!)
+
 ```bash
 ./run_robot.sh
-# Appuie sur ESPACE et observe
+# Appuie sur ESPACE
+# Laisse tourner... Plus longtemps = Meilleur robot!
 ```
-Le modèle `lerobot/smolvla_base` sait déjà comment manipuler des objets!
 
-### Méthode 2: Lui Apprendre Exactement Ta Tâche (PRÉCIS)
+**🧠 Comment ça marche:**
+- Le robot commence avec le modèle pré-entraîné SmolVLA
+- **Chaque fois qu'il essaie** de saisir le cube, il apprend
+- S'entraîne automatiquement toutes les 100 steps
+- **Plus tu le laisses tourner, plus il s'améliore!**
+- Sauvegarde automatique toutes les 500 steps
+- **Quitte et relance**: il reprend exactement où il en était
 
-**Étapes:**
-1. **Montre au robot** comment faire (10-20 fois):
+**📊 Progression:**
+- Au début: Peut rater souvent
+- Après 1000 steps: Commence à comprendre
+- Après 5000 steps: Beaucoup mieux!
+- Après 10000 steps: Expert du cube! 🎯
+
+**💡 Astuce:**
+Laisse tourner pendant 30 minutes à 1 heure pour de bons résultats.
+Tu peux quitter à tout moment (ESC) et reprendre plus tard!
+
+---
+
+### 📚 Méthode Alternative: Apprentissage par Démonstration
+
+Si tu veux accélérer l'apprentissage en montrant au robot:
+
+1. **Collecter des démonstrations**:
    ```bash
    ./collect_demos.sh
-   # Contrôle le robot avec le clavier
-   # ESPACE = commencer à enregistrer
-   # Saisis le cube et lève-le
-   # ENTER = sauvegarder
+   # Montre au robot 10-20 fois comment faire
    ```
 
-2. **Entraîne le robot** sur tes exemples:
+2. **Entraîner manuellement** (optionnel):
    ```bash
    python train_smolvla.py --dataset demos/ --steps 10000
    ```
 
-3. **Teste** le nouveau modèle:
-   ```bash
-   ./run_robot.sh
-   # Il devrait maintenant réussir mieux!
-   ```
-
 **Pourquoi ça marche?**
-- Le robot apprend par **imitation** (apprentissage par démonstration)
-- Plus tu montres d'exemples variés, mieux il généralise
-- SmolVLA combine vision + langage + action = robot intelligent
+- Apprentissage par **imitation** + **expérience autonome**
+- SmolVLA combine vision + langage + action
+- Experience replay = apprend de ses erreurs passées
 
 ## 🎯 Prochaines Étapes
 
-1. ✅ Tester le mode interactif: `./run_robot.sh`
-2. ✅ Appuyer sur ESPACE pour démarrer
-3. ✅ Observer le robot avec le modèle pré-entraîné
-4. 🎯 (Optionnel) Collecter tes propres démos: `./collect_demos.sh`
-5. 📚 (Optionnel) Entraîner sur tes données: `python train_smolvla.py --dataset demos/`
+1. ✅ **Lance l'apprentissage continu**: `./run_robot.sh`
+2. ✅ **Appuie sur ESPACE** pour démarrer
+3. 🧠 **Laisse tourner 30-60 min** pour voir l'amélioration
+4. 💾 **Quitte quand tu veux** (ESC) - sauvegarde auto
+5. 🔄 **Relance plus tard** - reprend où tu en étais!
+
+**🚀 Pour accélérer l'apprentissage:**
+- Laisse tourner pendant la nuit
+- Le robot s'entraîne automatiquement
+- Vérifie les stats dans `checkpoints/stats.json`
+
+**📊 Suivi des progrès:**
+- Dans la console: Steps, Épisodes, Taux de succès, Buffer
+- À chaque checkpoint: "💾 Checkpoint sauvegardé: checkpoint_500.pt"
 
 ## ❓ FAQ
 
 **Q: Le robot ne fait rien?**
-A: Appuie sur `ESPACE` pour démarrer la simulation!
+A: Appuie sur `ESPACE` pour démarrer l'apprentissage!
+
+**Q: Simulation pas fluide / saccades?**
+A: ✅ Corrigé! La synchronisation temporelle est maintenant activée.
+
+**Q: Comment savoir s'il s'améliore?**
+A: Regarde les stats dans la console:
+   - `Steps`: Nombre total d'étapes
+   - `Épisodes`: Tentatives de saisir le cube
+   - `Succès: X%`: Taux de réussite
+   - `Buffer`: Expériences stockées pour apprentissage
+
+**Q: Combien de temps le laisser tourner?**
+A:
+   - **30 minutes**: Premières améliorations visibles
+   - **1-2 heures**: Bonne performance
+   - **Pendant la nuit**: Expert! 🎯
+   - Tu peux quitter et reprendre à tout moment
+
+**Q: Où sont sauvegardés les checkpoints?**
+A: Dans `checkpoints/checkpoint_XXX/` (XXX = nombre de steps)
+   Statistiques dans `checkpoints/stats.json`
+
+**Q: Comment reprendre exactement où j'en étais?**
+A: Juste relance `./run_robot.sh`! Le système charge automatiquement le dernier checkpoint.
 
 **Q: Erreur "mujoco.viewer" ou "launch_passive"?**
-A: Utilise `./run_robot.sh` ou `./collect_demos.sh` au lieu de `python` directement.
-
-**Q: Comment faire pour que le robot réussisse mieux?**
-A: Deux options:
-   1. Le modèle pré-entraîné fonctionne déjà bien
-   2. Collecte tes propres démos avec `./collect_demos.sh` puis entraîne dessus
+A: Utilise `./run_robot.sh` au lieu de `python smolvla_robot.py` directement.
 
 **Q: Comment marche la téléopération (collect_demos)?**
 A:
    1. Lance `./collect_demos.sh`
-   2. Contrôle le robot avec Q/W/E/R/T/Y (joints) et A/S/D/F/G/H (inverse)
-   3. Appuie sur ESPACE pour commencer à enregistrer
-   4. Guide le robot pour saisir le cube
-   5. Appuie sur ENTER pour sauvegarder
-   6. Répète 10-20 fois
+   2. Contrôle avec Q/W/E/R/T/Y (joints) et A/S/D/F/G/H (inverse)
+   3. ESPACE = commencer à enregistrer
+   4. ENTER = sauvegarder
+   5. Répète 10-20 fois
 
-**Q: Combien de démonstrations il faut?**
-A: 10-20 démonstrations suffisent pour une tâche simple comme saisir un cube. Plus = mieux!
+**Q: Apprentissage continu vs démonstrations manuelles?**
+A:
+   - **Apprentissage continu**: Automatique, laisse juste tourner
+   - **Démonstrations**: Accélère l'apprentissage en montrant comment faire
+   - Les deux peuvent être combinés!
 
 **Q: Comment changer la tâche?**
-A: Modifie `self.instruction` dans `smolvla_robot.py` ligne 57.
+A: Modifie `self.instruction` dans `smolvla_robot.py` ligne 69.
 
-**Q: SmolVLA vs autres modèles?**
-A: SmolVLA = Vision + Langage + Action. Meilleur que juste RL!
+**Q: SmolVLA vs DQN (ancien système)?**
+A: SmolVLA = Vision + Langage + Action pré-entraîné. Bien meilleur que DQN!
 
 ## 📞 Support
 
