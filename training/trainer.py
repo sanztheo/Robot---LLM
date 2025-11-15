@@ -17,6 +17,11 @@ from collections import deque
 from typing import Dict, Tuple, Optional, Any
 from dataclasses import dataclass, asdict
 
+# Optimisation M4: Utiliser tous les cœurs CPU
+torch.set_num_threads(8)  # M4 a 10 cœurs (8 utilisés pour laisser de la marge)
+if torch.backends.mps.is_available():
+    torch.mps.set_per_process_memory_fraction(0.8)  # Utiliser 80% de la RAM GPU
+
 from config.robot_config import ROBOT_XML, SimulationConfig, GraspingConfig
 from models.vla_model import VisionModel
 from training.rewards import RewardCalculator
@@ -28,22 +33,22 @@ class TrainingConfig:
     """Training hyperparameters and configuration."""
     # Training parameters
     episodes: int = 1000
-    max_steps_per_episode: int = 500
-    batch_size: int = 32
-    learning_rate: float = 1e-4
+    max_steps_per_episode: int = 200  # Réduit de 500 à 200 pour plus de rapidité
+    batch_size: int = 64  # Augmenté pour mieux utiliser le M4
+    learning_rate: float = 3e-4  # Augmenté pour apprentissage plus rapide
     gamma: float = 0.99  # Discount factor
     epsilon_start: float = 1.0
     epsilon_end: float = 0.05
-    epsilon_decay: float = 0.995
+    epsilon_decay: float = 0.99  # Decay plus rapide
 
     # Memory and updates
-    memory_size: int = 10000
-    update_frequency: int = 4
-    target_update_frequency: int = 100
+    memory_size: int = 5000  # Réduit pour économiser mémoire
+    update_frequency: int = 2  # Plus fréquent (était 4)
+    target_update_frequency: int = 50  # Plus fréquent (était 100)
 
     # Checkpointing
-    checkpoint_frequency: int = 50  # Save every N episodes
-    evaluation_frequency: int = 10  # Evaluate every N episodes
+    checkpoint_frequency: int = 25  # Plus fréquent (était 50)
+    evaluation_frequency: int = 25  # Moins fréquent pour gagner du temps (était 10)
 
     # Vision features
     vision_feature_dim: int = 768  # SmolVLM feature dimension
@@ -52,6 +57,9 @@ class TrainingConfig:
 
     # Device
     device: str = "mps" if torch.backends.mps.is_available() else "cpu"
+
+    # Parallelization (M4 optimization)
+    num_workers: int = 8  # M4 a 10 cœurs (4 performance + 6 efficiency)
 
 
 class DQNNetwork(nn.Module):
@@ -604,9 +612,9 @@ class RLTrainer:
                     print(f"   Success: {stats['success']}")
                     print(f"   Epsilon: {stats['epsilon']:.3f}")
 
-                # Evaluate periodically
-                if (episode + 1) % self.config.evaluation_frequency == 0:
-                    eval_stats = self.evaluate()
+                # Evaluate periodically (only at key milestones to save time)
+                if (episode + 1) % self.config.evaluation_frequency == 0 and (episode + 1) >= 50:
+                    eval_stats = self.evaluate(num_episodes=5)  # Reduced from 10 to 5
                     self.success_rate_history.append(eval_stats['success_rate'])
 
                     # Save best model
@@ -624,8 +632,19 @@ class RLTrainer:
             print(f"   Best Success Rate: {self.best_success_rate:.2%}")
 
         except KeyboardInterrupt:
-            print("\n⚠️ Training interrupted by user")
+            print("\n\n⚠️ Training interrupted by user (Ctrl+C)")
+            print("=" * 60)
+            print(f"💾 Sauvegarde du checkpoint à l'épisode {episode}...")
             self.save_checkpoint(episode, interrupted=True)
+            print(f"\n📊 Progrès actuel:")
+            print(f"   Episodes complétés: {episode + 1}")
+            print(f"   Meilleur taux de succès: {self.best_success_rate:.2%}")
+            if len(self.episode_rewards) > 0:
+                recent_avg = np.mean(self.episode_rewards[-10:]) if len(self.episode_rewards) >= 10 else np.mean(self.episode_rewards)
+                print(f"   Récompense moyenne (derniers épisodes): {recent_avg:.2f}")
+            print(f"\n🔄 Pour reprendre l'entraînement, relancez:")
+            print(f"   python main.py --mode train --episodes {self.config.episodes}")
+            print(f"   (reprendra automatiquement depuis l'épisode {episode + 1})")
 
         finally:
             if viewer:

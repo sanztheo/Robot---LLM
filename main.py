@@ -46,12 +46,26 @@ def train_mode(args):
         evaluation_frequency=max(5, args.episodes // 20)
     )
 
-    # Check for resume
+    # AUTO-RESUME: Détecte et reprend automatiquement depuis le dernier checkpoint
+    checkpoint_manager = CheckpointManager()
+
     if args.resume:
+        # L'utilisateur a spécifié un checkpoint
         print(f"📂 Resuming training from: {args.resume}")
         trainer = RLTrainer(config, resume_from=args.resume)
     else:
-        trainer = RLTrainer(config)
+        # Chercher automatiquement le dernier checkpoint
+        latest_checkpoint = checkpoint_manager.load_latest()
+        if latest_checkpoint:
+            episode_num = latest_checkpoint.get('episode', 0)
+            print(f"🔄 AUTO-RESUME détecté!")
+            print(f"   Dernier checkpoint: Episode {episode_num}")
+            print(f"   Meilleur taux de succès: {latest_checkpoint.get('best_success_rate', 0):.2%}")
+            print(f"   Reprend l'entraînement...")
+            trainer = RLTrainer(config, resume_from=checkpoint_manager.checkpoint_dir / f"checkpoint_episode_{episode_num}.pth")
+        else:
+            print("🆕 Nouveau entraînement (aucun checkpoint trouvé)")
+            trainer = RLTrainer(config)
 
     # Start training
     trainer.train(visualize=args.visualize)
