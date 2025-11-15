@@ -1,0 +1,28 @@
+# Python
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+pyvenv.cfg
+
+# Training artifacts
+checkpoints/
+*.pth
+*.pkl
+training_logs/
+runs/
+
+# HuggingFace cache
+.cache/
+models/
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
