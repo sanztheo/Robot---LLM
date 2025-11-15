@@ -116,10 +116,67 @@ def inference_mode(args):
     print("   The AI will autonomously control the robot to grasp the cube")
     print("   Close the viewer window to exit\n")
 
-    # Run simulation with viewer (using launch() for macOS compatibility)
-    viewer = mujoco.viewer.launch(model, data)
-    print("✅ AI model loaded and controlling the robot!")
-    print("   Watch it learn to grasp the cube autonomously.\n")
+    # Run simulation with active controller
+    print("✅ AI model loaded! Starting autonomous control...")
+
+    # Use viewer.launch with a custom control callback
+    import time
+
+    # Track execution state
+    class ControlState:
+        def __init__(self):
+            self.step_count = 0
+            self.max_steps = 2000
+            self.start_time = time.time()
+
+    state = ControlState()
+
+    def control_callback(m, d):
+        """Active control callback that runs every frame."""
+        # Compute action from AI controller
+        action = controller.compute_action()
+        d.ctrl[:] = action
+
+        state.step_count += 1
+
+        # Print progress every 100 steps
+        if state.step_count % 100 == 0:
+            elapsed = time.time() - state.start_time
+            if hasattr(controller, 'get_distance_to_cube'):
+                print(f"Step {state.step_count} | Time: {elapsed:.1f}s | Cube distance: {controller.get_distance_to_cube():.3f}m")
+            else:
+                print(f"Step {state.step_count} | Time: {elapsed:.1f}s")
+
+        # Check completion
+        if hasattr(controller, 'is_complete') and controller.is_complete():
+            print(f"\n✅ AI completed task in {state.step_count} steps!")
+        elif state.step_count >= state.max_steps:
+            print(f"\n⏱️ Max steps reached ({state.max_steps})")
+
+    # Launch viewer with our control callback
+    try:
+        with mujoco.viewer.launch_passive(model, data) as viewer:
+            while viewer.is_running():
+                control_callback(model, data)
+                mujoco.mj_step(model, data)
+                viewer.sync()
+                time.sleep(0.002)
+
+                if (hasattr(controller, 'is_complete') and controller.is_complete()) or state.step_count >= state.max_steps:
+                    time.sleep(2)
+                    break
+    except RuntimeError:
+        # Fallback: headless simulation
+        print("⚠️ Viewer requires mjpython on macOS, running headless simulation...")
+        while state.step_count < state.max_steps:
+            control_callback(model, data)
+            mujoco.mj_step(model, data)
+            time.sleep(0.002)
+
+            if hasattr(controller, 'is_complete') and controller.is_complete():
+                break
+
+    print("\n✅ Simulation ended.")
 
 
 def demo_mode(args):
@@ -144,11 +201,68 @@ def demo_mode(args):
 
     print_controls()
 
-    # Run simulation
+    # Run simulation with active control loop
     print("\n📺 Opening simulation viewer...")
-    viewer = mujoco.viewer.launch(model, data)
-    print("✅ Simulation launched! Watch the robot grasp the cube.")
-    print("   Close the viewer window to exit.\n")
+    print("✅ Starting programmatic controller...")
+
+    # Use viewer.launch with a custom control callback
+    import time
+
+    # Track execution state
+    class ControlState:
+        def __init__(self):
+            self.step_count = 0
+            self.max_steps = 2000
+            self.start_time = time.time()
+
+    state = ControlState()
+
+    def control_callback(m, d):
+        """Active control callback that runs every frame."""
+        # Compute action from controller
+        action = controller.compute_action()
+        d.ctrl[:] = action
+
+        state.step_count += 1
+
+        # Print progress every 100 steps
+        if state.step_count % 100 == 0:
+            elapsed = time.time() - state.start_time
+            if hasattr(controller, 'get_distance_to_cube'):
+                print(f"Step {state.step_count} | Time: {elapsed:.1f}s | Cube distance: {controller.get_distance_to_cube():.3f}m")
+            else:
+                print(f"Step {state.step_count} | Time: {elapsed:.1f}s")
+
+        # Check completion
+        if controller.is_complete():
+            print(f"\n✅ Task completed in {state.step_count} steps!")
+        elif state.step_count >= state.max_steps:
+            print(f"\n⏱️ Max steps reached ({state.max_steps})")
+
+    # Launch viewer with our control callback
+    try:
+        with mujoco.viewer.launch_passive(model, data) as viewer:
+            while viewer.is_running():
+                control_callback(model, data)
+                mujoco.mj_step(model, data)
+                viewer.sync()
+                time.sleep(0.002)
+
+                if controller.is_complete() or state.step_count >= state.max_steps:
+                    time.sleep(2)
+                    break
+    except RuntimeError:
+        # Fallback: headless simulation
+        print("⚠️ Viewer requires mjpython on macOS, running headless simulation...")
+        while state.step_count < state.max_steps:
+            control_callback(model, data)
+            mujoco.mj_step(model, data)
+            time.sleep(0.002)
+
+            if controller.is_complete():
+                break
+
+    print("\n✅ Demo complete!")
 
 
 def evaluate_mode(args):
