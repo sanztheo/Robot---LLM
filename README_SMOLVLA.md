@@ -20,10 +20,10 @@ source venv_smolvla/bin/activate
 ### 1. Mode Interactif avec Interface (RECOMMANDÉ)
 
 ```bash
-python smolvla_robot.py
+./run_robot.sh
 ```
 
-**Contrôles:**
+**Contrôles dans la fenêtre qui s'ouvre:**
 - `ESPACE` : ▶️ Run / ⏸️ Pause
 - `R` : 🔄 Reset le robot
 - `ESC` : ❌ Quitter
@@ -90,10 +90,11 @@ python train_smolvla.py --dataset lerobot/pusht --steps 10000
 
 ```
 Python IA/
-├── smolvla_robot.py      # 🎮 Interface interactive (PRINCIPAL)
-├── main_smolvla.py       # ⚙️ Mode automatique
+├── run_robot.sh          # 🎮 Lancer interface interactive (UTILISE CELUI-CI!)
+├── smolvla_robot.py      # 🎮 Code de l'interface
+├── smolvla_demo.sh       # 🚀 Mode auto rapide
+├── main_smolvla.py       # ⚙️ Mode automatique (code)
 ├── train_smolvla.py      # 📚 Script d'entraînement
-├── smolvla_demo.sh       # 🚀 Script de lancement rapide
 ├── config/
 │   └── robot_config.py   # ⚙️ Configuration robot MuJoCo
 └── venv_smolvla/         # 📦 Environnement Python 3.10
@@ -119,18 +120,19 @@ Résultats du dernier test:
 
 ## 🎯 Prochaines Étapes
 
-1. ✅ Tester le mode interactif: `python smolvla_robot.py`
-2. ✅ Observer le robot saisir le cube
-3. ✅ Changer l'instruction si tu veux (dans le code)
-4. 📚 (Optionnel) Entraîner sur tes propres données
+1. ✅ Tester le mode interactif: `./run_robot.sh`
+2. ✅ Appuyer sur ESPACE pour démarrer
+3. ✅ Observer le robot saisir le cube
+4. ✅ Changer l'instruction si tu veux (dans le code)
+5. 📚 (Optionnel) Entraîner sur tes propres données
 
 ## ❓ FAQ
 
 **Q: Le robot ne fait rien?**
 A: Appuie sur `ESPACE` pour démarrer la simulation!
 
-**Q: Erreur "mujoco.viewer"?**
-A: Utilise `./smolvla_demo.sh` qui utilise mjpython.
+**Q: Erreur "mujoco.viewer" ou "launch_passive"?**
+A: Utilise `./run_robot.sh` au lieu de `python smolvla_robot.py` directement.
 
 **Q: Comment changer la tâche?**
 A: Modifie `self.instruction` dans `smolvla_robot.py` ligne 51.
