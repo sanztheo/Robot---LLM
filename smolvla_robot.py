@@ -9,6 +9,7 @@ import mujoco
 import mujoco.viewer
 import numpy as np
 import torch
+import time
 from transformers import AutoTokenizer
 
 # LeRobot imports
@@ -168,8 +169,15 @@ class SmolVLARobot:
 
         with mujoco.viewer.launch_passive(self.model, self.data, key_callback=key_callback) as viewer:
             while viewer.is_running():
+                step_start = time.time()
+
                 self.step()
                 viewer.sync()
+
+                # Synchronisation temps réel pour mouvement fluide
+                time_until_next_step = self.model.opt.timestep - (time.time() - step_start)
+                if time_until_next_step > 0:
+                    time.sleep(time_until_next_step)
 
 
 def main():

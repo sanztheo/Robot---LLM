@@ -206,21 +206,34 @@ def demo_mode(args):
     try:
         with mujoco.viewer.launch_passive(model, data) as viewer:
             while viewer.is_running():
+                step_start = time.time()
+
                 if control_callback(model, data):
                     time.sleep(2)
                     break
 
                 mujoco.mj_step(model, data)
                 viewer.sync()
-                time.sleep(0.002)
+
+                # Synchronisation temps réel pour mouvement fluide
+                time_until_next_step = model.opt.timestep - (time.time() - step_start)
+                if time_until_next_step > 0:
+                    time.sleep(time_until_next_step)
     except (RuntimeError, AttributeError):
         # Fallback: headless simulation
         print("⚠️ Viewer requires mjpython on macOS, running headless...")
         while step_count < max_steps:
+            step_start = time.time()
+
             if control_callback(model, data):
                 break
+
             mujoco.mj_step(model, data)
-            time.sleep(0.002)
+
+            # Synchronisation temps réel
+            time_until_next_step = model.opt.timestep - (time.time() - step_start)
+            if time_until_next_step > 0:
+                time.sleep(time_until_next_step)
 
     print("\n✅ Demo complete!")
 

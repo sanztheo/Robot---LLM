@@ -9,6 +9,7 @@ import mujoco
 import mujoco.viewer
 import numpy as np
 import h5py
+import time
 from pathlib import Path
 from datetime import datetime
 
@@ -183,6 +184,8 @@ class TeleopRecorder:
 
         with mujoco.viewer.launch_passive(self.model, self.data, key_callback=key_callback) as viewer:
             while viewer.is_running():
+                step_start = time.time()
+
                 # Obtenir observation
                 obs = self.get_observation()
 
@@ -200,6 +203,11 @@ class TeleopRecorder:
                 action = np.zeros(6)
 
                 viewer.sync()
+
+                # Synchronisation temps réel pour mouvement fluide
+                time_until_next_step = self.model.opt.timestep - (time.time() - step_start)
+                if time_until_next_step > 0:
+                    time.sleep(time_until_next_step)
 
 
 def main():
